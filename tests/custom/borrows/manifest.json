@@ -1,0 +1,50 @@
+[
+  {
+    "source": "rej-double-mutable.rx",
+    "stage": "semantic",
+    "compilation_success": false,
+    "description": "double-mutable"
+  },
+  {
+    "source": "rej-shared-then-mutable.rx",
+    "stage": "semantic",
+    "compilation_success": false,
+    "description": "shared-then-mutable"
+  },
+  {
+    "source": "rej-mutable-then-shared.rx",
+    "stage": "semantic",
+    "compilation_success": false,
+    "description": "mutable-then-shared"
+  },
+  {
+    "source": "acc-shared-pair.rx",
+    "stage": "semantic",
+    "compilation_success": true,
+    "description": "shared-pair"
+  },
+  {
+    "source": "acc-disjoint-fields.rx",
+    "stage": "semantic",
+    "compilation_success": true,
+    "description": "disjoint-fields"
+  },
+  {
+    "source": "acc-separate-calls.rx",
+    "stage": "semantic",
+    "compilation_success": true,
+    "description": "separate-calls"
+  },
+  {
+    "source": "acc-finished-call.rx",
+    "stage": "semantic",
+    "compilation_success": true,
+    "description": "finished-call"
+  },
+  {
+    "source": "acc-exclusive-branches.rx",
+    "stage": "semantic",
+    "compilation_success": true,
+    "description": "exclusive-branches"
+  }
+]

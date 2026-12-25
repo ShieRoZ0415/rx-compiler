@@ -40,6 +40,8 @@ namespace rx
         structTypes_.clear();
         resolvedTypes_.clear();
         exprInfo_.clear();
+        borrows_.clear();
+        exprDepth_ = 0;
         constants_.clear();
         evaluatingConstant_ = false;
 
@@ -550,6 +552,7 @@ namespace rx
     }
 
     bool SemanticAnalyzer::evaluateConstant(ConstantInfo& constant) {
+        // state : 0(not yet), 1(evaluating), 2(success), 3(fail);
         if (constant.state == 2) return true;
         if (constant.state == 3) return false;
 
@@ -854,6 +857,7 @@ namespace rx
                 return;
             }
 
+            checkBorrow(*expr.operand, mutableBorrow);
             SemType reference;
             reference.kind = TypeKind::Ref;
             reference.isMutable = mutableBorrow;
@@ -1005,7 +1009,7 @@ namespace rx
 
         const std::string& op = expr.op;
         if (op == "=") {
-            if (!canCoerce(l, r)) {
+            if (!canCoerce(r, l)) {
                 error("赋值左右类型不一致");
             }
         }
@@ -1521,10 +1525,13 @@ namespace rx
             if (conditional->elseBranch) branchExpected = expected;
             else branchExpected = nullptr;
 
+            std::size_t firstBorrow = borrows_.size();
             SemType thenType = checkExpr(*conditional->thenBranch, branchExpected);
+            borrows_.resize(firstBorrow);
             SemType result;
             if (conditional->elseBranch) {
                 SemType elseType = checkExpr(*conditional->elseBranch, expected);
+                borrows_.resize(firstBorrow);
                 if (!mergeTypes(thenType, elseType, result)) {
                     error("if 两个分支的类型不一致");
                     result = neverType();
@@ -1574,7 +1581,24 @@ namespace rx
         return currentType_;
     }
 
+    void SemanticAnalyzer::checkBorrow(const Expr& expr, bool isMutable) {
+        const auto* name = dynamic_cast<const PathExpr*>(&expr);
+        if (!name || name->path.size() != 1) return;
+        const Symbol* value = currentScope().lookup(name->path.front().name);
+        if (!value || value->kind != Symbol::Kind::Var) return;
+        for (const auto& borrow : borrows_) {
+            if (borrow.value == value && (borrow.isMutable || isMutable)) {
+                error("同一表达式中的借用发生冲突");
+                break;
+            }
+        }
+        borrows_.push_back({value, isMutable});
+    }
+
     SemType SemanticAnalyzer::checkExpr(const Expr& expr, const SemType* expected) {
+        if (exprDepth_ == 0) borrows_.clear();
+        std::size_t firstBorrow = borrows_.size();
+        ++exprDepth_;
         exprInfo_.erase(&expr);
         SemType type = checkExprType(expr, expected);
         ExprInfo info;
@@ -1621,6 +1645,8 @@ namespace rx
         }
         exprInfo_[&expr] = info;
         currentType_ = type;
+        --exprDepth_;
+        if (type.kind != TypeKind::Ref || exprDepth_ == 0) borrows_.resize(firstBorrow);
         return type;
     }
 
@@ -1629,6 +1655,7 @@ namespace rx
         bool hasTail = block.tail != nullptr;
         bool canReachEnd = true;
         for (std::size_t i = 0; i < block.statements.size(); ++i) {
+            std::size_t firstBorrow = borrows_.size();
             const Stmt& statement = *block.statements[i];
             const auto* expressionStatement = dynamic_cast<const ExprStmt*>(&statement);
             SemType statementType;
@@ -1653,6 +1680,7 @@ namespace rx
                 result = unitType();
             }
             if (statementType.kind == TypeKind::Never) canReachEnd = false;
+            borrows_.resize(firstBorrow);
         }
         if (block.tail) result = checkExpr(*block.tail, expected);
 

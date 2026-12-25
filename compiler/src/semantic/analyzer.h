@@ -61,6 +61,13 @@ namespace rx
             bool blocked = false;
         };
         std::unordered_map<const Expr*, ExprInfo> exprInfo_;
+        struct Borrow {
+            const Symbol* value = nullptr;
+            bool isMutable = false;
+        };
+        std::vector<Borrow> borrows_;
+        int exprDepth_ = 0;
+        void checkBorrow(const Expr& expr, bool isMutable);
         ExprInfo dereference(ExprInfo info);
         SemType checkExprType(const Expr& expr, const SemType* expected);
         SemType checkArguments(const std::vector<SemType>& parameters, const std::vector<std::unique_ptr<Expr>>& arguments, const SemType& result);

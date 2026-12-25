@@ -1,0 +1,1 @@
+fn main() { let mut x = 1; let r = if get_bool() { &mut x } else { &mut x }; *r += 1; }

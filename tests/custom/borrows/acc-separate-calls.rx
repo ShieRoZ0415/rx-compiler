@@ -1,0 +1,1 @@
+fn f(a: &mut i32) {} fn main() { let mut x = 1; f(&mut x); f(&mut x); }

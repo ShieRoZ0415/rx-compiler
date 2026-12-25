@@ -1,0 +1,1 @@
+struct P { x: i32, xy: i32 } fn f(a: &mut i32, b: &mut i32) {} fn main() { let mut p = P { x: 1, xy: 2 }; f(&mut p.x, &mut p.xy); }

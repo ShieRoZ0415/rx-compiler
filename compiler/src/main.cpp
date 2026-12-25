@@ -436,28 +436,31 @@ fn main() {
         rx::SemanticAnalyzer analyzer;
         if (!analyzer.run(*ast)) return 1;
         if (stage == "semantic") return 0;
-
         rx::IRGenerator generator;
         std::ostringstream ir;
         if (!generator.run(*ast, analyzer, ir)) return 1;
-
         if (outputFilename.empty()) {
             std::cout << ir.str();
+            if (!std::cout) return 1;
         }
         else {
             std::ofstream output(outputFilename);
             if (!output) {
-                std::cerr << "Cannot open output file: " << outputFilename << "\n";
+                std::cerr << "Cannot open output file: "
+                << outputFilename << "\n";
                 return 1;
             }
             output << ir.str();
+            output.close();
             if (!output) {
-                std::cerr << "Cannot write output file: " << outputFilename << "\n";
+                std::cerr << "Cannot write output file: "
+                << outputFilename << "\n";
                 return 1;
             }
         }
         return 0;
     }
+
 
     PrintVisitor printer(std::cout);
     ast->accept(printer);
