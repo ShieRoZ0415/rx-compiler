@@ -10,6 +10,7 @@
 #include "ast_builder.h"
 #include "semantic/analyzer.h"
 #include "ir/generator.h"
+#include "codegen/codegen.h"
 
 namespace
 {
@@ -432,13 +433,21 @@ fn main() {
     rx::ASTBuilder builder;
     auto ast = builder.buildCrate(tree);
 
-    if (stage == "semantic" || stage == "ir") {
+    if (stage == "semantic" || stage == "ir" || stage == "codegen") {
         rx::SemanticAnalyzer analyzer;
         if (!analyzer.run(*ast)) return 1;
         if (stage == "semantic") return 0;
         rx::IRGenerator generator;
         std::ostringstream ir;
         if (!generator.run(*ast, analyzer, ir)) return 1;
+        if (stage == "codegen") {
+            std::istringstream input(ir.str());
+            std::ostringstream assembly;
+            rx::CodeGenerator codegen;
+
+            if (!codegen.run(input, assembly)) return 1;
+            ir.str(assembly.str());
+        }
         if (outputFilename.empty()) {
             std::cout << ir.str();
             if (!std::cout) return 1;

@@ -39,6 +39,8 @@ add_executable(
         src/ir/ir.cpp
         src/ir/generator.h
         src/ir/generator.cpp
+        src/codegen/codegen.cpp
+        src/codegen/codegen.h
 )
 
 
